@@ -7,22 +7,12 @@ import android.os.Process
 import java.util.Calendar
 
 data class AppUsageEntry(
-    val packageName: String,
+    val app: TrackedApp,
     val label: String,
     val minutesToday: Int,
 )
 
 class UsageStatsRepository(private val context: Context) {
-
-    private val trackedPackages = mapOf(
-        "com.google.android.youtube" to "YouTube",
-        "com.instagram.android" to "Instagram",
-        "com.facebook.katana" to "Facebook",
-        "com.zhiliaoapp.musically" to "TikTok",
-        "com.ss.android.ugc.trill" to "TikTok",
-        "com.twitter.android" to "X",
-        "com.reddit.frontpage" to "Reddit",
-    )
 
     fun hasUsagePermission(): Boolean {
         val appOps = context.getSystemService(Context.APP_OPS_SERVICE) as AppOpsManager
@@ -34,8 +24,15 @@ class UsageStatsRepository(private val context: Context) {
         return mode == AppOpsManager.MODE_ALLOWED
     }
 
-    fun getTodayUsage(): List<AppUsageEntry> {
-        if (!hasUsagePermission()) return emptyList()
+    fun getTodayUsage(selectedApps: Set<TrackedApp>): List<AppUsageEntry> {
+        if (!hasUsagePermission() || selectedApps.isEmpty()) return emptyList()
+
+        val packageToApp = mutableMapOf<String, TrackedApp>()
+        for (app in selectedApps) {
+            for (pkg in app.packages) {
+                packageToApp[pkg] = app
+            }
+        }
 
         val usm = context.getSystemService(Context.USAGE_STATS_SERVICE) as UsageStatsManager
         val cal = Calendar.getInstance().apply {
@@ -51,19 +48,18 @@ class UsageStatsRepository(private val context: Context) {
             System.currentTimeMillis()
         ) ?: return emptyList()
 
-        val totalsByLabel = mutableMapOf<String, Pair<String, Long>>()
+        val totalsByApp = mutableMapOf<TrackedApp, Long>()
         for (stat in stats) {
-            val label = trackedPackages[stat.packageName] ?: continue
-            val prev = totalsByLabel[label]?.second ?: 0L
-            totalsByLabel[label] = stat.packageName to (prev + stat.totalTimeInForeground)
+            val app = packageToApp[stat.packageName] ?: continue
+            totalsByApp[app] = (totalsByApp[app] ?: 0L) + stat.totalTimeInForeground
         }
 
-        return totalsByLabel.entries
-            .map { (label, pair) ->
+        return selectedApps
+            .map { app ->
                 AppUsageEntry(
-                    packageName = pair.first,
-                    label = label,
-                    minutesToday = (pair.second / 60_000L).toInt()
+                    app = app,
+                    label = app.label,
+                    minutesToday = ((totalsByApp[app] ?: 0L) / 60_000L).toInt()
                 )
             }
             .sortedByDescending { it.minutesToday }

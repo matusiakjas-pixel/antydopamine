@@ -6,4 +6,4 @@
     android:canRetrieveWindowContent="true"
     android:description="@string/accessibility_service_description"
     android:notificationTimeout="120"
-    android:packageNames="com.google.android.youtube,com.instagram.android,com.facebook.katana,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.twitter.android,com.reddit.frontpage" />
+    android:packageNames="com.google.android.youtube,com.instagram.android,com.facebook.katana,com.facebook.orca,com.zhiliaoapp.musically,com.ss.android.ugc.trill,com.twitter.android,com.reddit.frontpage" />
